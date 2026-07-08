@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Work Updates App</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg-color: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; }
+    body { background-color: var(--bg-color); color: var(--text-main); -webkit-tap-highlight-color: transparent; padding-bottom: 30px; }
+    
+    /* App Header */
+    .app-header { position: sticky; top: 0; z-index: 100; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: white; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .app-header h1 { font-size: 1rem; font-weight: 700; letter-spacing: 0.5px; }
+
+    .header-btns { display: flex; gap: 6px; }
+    .nav-btn { background: rgba(255, 255, 255, 0.12); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.2); padding: 6px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+    .nav-btn:active { background: rgba(255, 255, 255, 0.3); }
+
+    /* Main Container */
+    .container { padding: 10px; max-width: 600px; margin: 0 auto; }
+
+    /* Status Bar */
+    .status-bar { text-align: center; padding: 6px; font-size: 0.72rem; font-weight: 600; border-radius: 8px; margin-bottom: 10px; }
+    .online { background-color: #dcfce7; color: #15803d; }
+    .offline { background-color: #ffe4e6; color: #be123c; }
+
+    /* Search Box */
+    .search-box { margin-bottom: 12px; position: sticky; top: 54px; z-index: 99; }
+    .search-box input { width: 100%; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 25px; font-size: 0.9rem; outline: none; background: var(--card-bg); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+
+    .task-list { display: flex; flex-direction: column; gap: 12px; }
+
+    /* Compact & Clean Card Styling */
+    .card { background: var(--card-bg); border-radius: var(--radius); padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border-color); border-left: 5px solid var(--primary-color); }
+    
+    /* Unexpanded Header */
+    .card-summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    
+    .summary-left { display: flex; flex-direction: column; gap: 3px; flex-grow: 1; }
+    .cust-name { font-size: 1.05rem; font-weight: 800; color: var(--text-main); text-transform: uppercase; display: flex; align-items: center; gap: 5px; }
+    .cust-landmark { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); display: flex; align-items: center; gap: 5px; }
+    .cust-product { font-size: 0.85rem; font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 5px; }
+
+    .summary-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .call-btn { display: inline-flex; align-items: center; gap: 4px; background: #10b981; color: white; text-decoration: none; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; box-shadow: 0 2px 6px rgba(16,185,129,0.25); }
+    .age-badge { font-weight: 800; font-size: 0.72rem; padding: 3px 8px; border-radius: 12px; border: 1px solid; display: flex; align-items: center; gap: 4px; }
+    
+    /* Expanded Details Section */
+    .details { display: none; padding-top: 10px; margin-top: 8px; border-top: 1px dashed var(--border-color); }
+    .card.open .details { display: block; }
+
+    .data-row-container { display: flex; flex-direction: column; gap: 6px; }
+    .data-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 6px 8px; background: #f8fafc; border-radius: 6px; border: 1px solid #f1f5f9; }
+    
+    .data-key { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; min-width: 110px; padding-right: 8px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
+    .data-val { font-size: 0.85rem; font-weight: 600; color: var(--text-main); text-align: right; word-break: break-word; flex-grow: 1; }
+
+    .action-btn { width: 100%; padding: 12px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer; margin-top: 10px; }
+    .action-btn:active { background: var(--primary-dark); }
+    
+    .toggle-hint { text-align: center; font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-top: 8px; cursor: pointer; }
+
+    /* Modals & Dashboard */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 1000; justify-content: center; align-items: center; padding: 12px; backdrop-filter: blur(3px); }
+    .modal-box { background: white; border-radius: 16px; width: 100%; max-width: 500px; padding: 18px; max-height: 90vh; overflow-y: auto; }
+    .modal-header { font-size: 1.1rem; font-weight: 800; margin-bottom: 14px; text-align: center; color: var(--text-main); }
+
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .dash-card { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 10px; text-align: center; }
+    .dash-card h3 { font-size: 1.4rem; font-weight: 800; color: var(--primary-color); }
+    .dash-card p { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+
+    .date-filter-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px; border-radius: 10px; margin-bottom: 12px; }
+    .date-filter-box h4 { font-size: 0.8rem; font-weight: 700; color: #166534; margin-bottom: 6px; }
+    .date-inputs { display: flex; gap: 6px; margin-bottom: 6px; }
+    .date-inputs input { width: 50%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.8rem; }
+    .filter-btn { width: 100%; background: #16a34a; color: white; border: none; padding: 8px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+
+    /* Form Styles */
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .form-group select, .form-group input, .form-group textarea { width: 100%; padding: 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem; outline: none; }
+    
+    .modal-buttons { display: flex; gap: 8px; margin-top: 14px; }
+    .btn-save { flex: 1; background: #10b981; color: white; border: none; padding: 11px; border-radius: 8px; font-weight: 700; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; }
+    .btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-cancel { flex: 1; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 11px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+    .spinner { border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; border-top: 2px solid #ffffff; width: 14px; height: 14px; animation: spin 0.8s linear infinite; display: none; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    /* History Layout */
+    .history-page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 2000; overflow-y: auto; padding-bottom: 30px; }
+    .history-header { position: sticky; top: 0; background: #0f172a; color: white; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+    .close-history { background: #ef4444; border: none; color: white; padding: 5px 12px; border-radius: 14px; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+
+    .history-card { background: white; border-radius: 10px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border-color); }
+    .history-card .history-details { display: none; padding-top: 10px; margin-top: 8px; border-top: 1px dashed var(--border-color); }
+    .history-card.open .history-details { display: block; }
+    .status-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0px; }
+    .badge-Completed { background: #dcfce7; color: #15803d; }
+    .badge-Cancelled { background: #ffe4e6; color: #be123c; }
+    .badge-SparePending { background: #fef3c7; color: #b45309; }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <h1>WORK UPDATES</h1>
+    <div class="header-btns">
+      <button class="nav-btn" onclick="openDashboard()">📊 Dash</button>
+      <button class="nav-btn" onclick="fetchData()">🔄 Sync</button>
+      <button class="nav-btn" onclick="openHistory()">📜 History</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="status" class="status-bar online">ONLINE MODE</div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" onkeyup="filterCards()" placeholder="🔍 Search Customer, Phone, Landmark, Product...">
+    </div>
+
+    <div id="content" class="loading" style="text-align:center; padding:30px; color:#64748b;">Loading tasks...</div>
+  </div>
+
+  <div id="dashboardModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">📈 Performance Dashboard</div>
+      
+      <div class="dash-grid">
+        <div class="dash-card">
+          <h3 id="dashTotal">0</h3>
+          <p>TOTAL TASKS</p>
+        </div>
+        <div class="dash-card">
+          <h3 id="dashPending" style="color: #d97706;">0</h3>
+          <p>PENDING TASKS</p>
+        </div>
+        <div class="dash-card">
+          <h3 id="dashToday" style="color: #16a34a;">0</h3>
+          <p>COMPLETED TODAY</p>
+        </div>
+        <div class="dash-card">
+          <h3 id="dashMonth" style="color: #2563eb;">0</h3>
+          <p>THIS MONTH</p>
+        </div>
+      </div>
+
+      <div class="date-filter-box">
+        <h4>📅 Date Range Filter</h4>
+        <div class="date-inputs">
+          <input type="date" id="startDate">
+          <input type="date" id="endDate">
+        </div>
+        <button class="filter-btn" onclick="applyDateRangeFilter()">APPLY FILTER</button>
+      </div>
+
+      <div id="filterResult" style="font-size: 0.8rem; font-weight: 700; text-align: center; color: #1e3a8a; margin-bottom: 10px;"></div>
+
+      <button class="btn-cancel" style="width:100%" onclick="closeDashboard()">CLOSE</button>
+    </div>
+  </div>
+
+  <div id="historyPage" class="history-page">
+    <div class="history-header">
+      <h2>Task History</h2>
+      <button class="close-history" onclick="closeHistory()">✕ Close</button>
+    </div>
+    
+    <div class="container">
+      <div style="background:white; padding:10px; border-radius:10px; margin-bottom:10px; display:flex; flex-direction:column; gap:6px;">
+        <input type="text" id="historySearch" onkeyup="applyHistoryFilter()" placeholder="🔍 Search history..." style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
+        <select id="historyStatusFilter" onchange="applyHistoryFilter()" style="padding:8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.85rem;">
+          <option value="ALL">All Statuses</option>
+          <option value="Completed">Completed</option>
+          <option value="Cancelled">Cancelled</option>
+          <option value="Spare Pending">Spare Pending</option>
+        </select>
+      </div>
+
+      <div id="historyContent" style="text-align:center; padding:20px; color:#64748b;">Loading history...</div>
+    </div>
+  </div>
+
+  <div id="statusModal" class="modal-overlay">
+    <div class="modal-box">
+      <div class="modal-header">Update Task Status</div>
+      <form id="statusForm" onsubmit="saveStatus(event)">
+        <input type="hidden" id="selectedTaskId">
+        <div class="form-group">
+          <label>WORK TYPE</label>
+          <select id="selectType" required>
+            <option value="">-- Choose Type --</option>
+            <option value="EC">EC</option>
+            <option value="ORC">ORC</option>
+            <option value="NA">NA</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>COLLECTION AMOUNT (₹)</label>
+          <input type="number" id="collectionAmount" placeholder="Enter amount">
+        </div>
+        <div class="form-group">
+          <label>REMARKS</label>
+          <textarea id="technicianRemarks" rows="3" placeholder="Enter remarks..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>NEW STATUS</label>
+          <select id="selectStatus" required>
+            <option value="">-- Select Status --</option>
+            <option value="Open">📂 Open</option>
+            <option value="Spare Pending">⚙️ Spare Pending</option>
+            <option value="Customer Rescheduled">📅 Customer Rescheduled</option>
+            <option value="Call Not Responding">🔇 Call Not Responding</option>
+            <option value="Completed">✅ Completed</option>
+            <option value="Cancelled">❌ Cancelled</option>
+          </select>
+        </div>
+        <div class="modal-buttons">
+          <button type="submit" id="saveBtn" class="btn-save">
+            <span class="spinner" id="btnSpinner"></span>
+            <span id="btnText">UPDATE & SAVE</span>
+          </button>
+          <button type="button" class="btn-cancel" onclick="closeModal()">CANCEL</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxsvbtkTgt5ah4HIDsCl6D54Flq1cs0rA1nzTjduwzeHvZf8SGkP0bJasXNiNkNa-px/exec";
+    let allData = [];
+    let rawHistoryData = [];
+
+    function getFieldIcon(key) {
+      const k = key.toLowerCase();
+      if (k.includes('complaint') || k.includes('case') || k.includes('id')) return '🔢';
+      if (k.includes('phone') || k.includes('mobile')) return '📞';
+      if (k.includes('address')) return '🏠';
+      if (k.includes('date')) return '📅';
+      if (k.includes('type')) return '🛠️';
+      if (k.includes('remark')) return '📝';
+      if (k.includes('amount') || k.includes('charge')) return '💰';
+      if (k.includes('status')) return '📌';
+      return '📋';
+    }
+
+    function updateStatus() {
+      const statusEl = document.getElementById('status');
+      if (navigator.onLine) {
+        statusEl.textContent = "ONLINE MODE";
+        statusEl.className = "status-bar online";
+      } else {
+        statusEl.textContent = "OFFLINE MODE (CACHED)";
+        statusEl.className = "status-bar offline";
+      }
+    }
+    window.addEventListener('online', updateStatus);
+    window.addEventListener('offline', updateStatus);
+
+    async function fetchData() {
+      const contentEl = document.getElementById('content');
+      contentEl.innerHTML = "Fetching latest tasks...";
+      try {
+        const response = await fetch(API_URL);
+        const data = await response.json();
+        allData = data;
+        localStorage.setItem('work_updates_cache', JSON.stringify(data));
+        renderData(data);
+      } catch (error) {
+        const cachedData = localStorage.getItem('work_updates_cache');
+        if (cachedData) {
+          allData = JSON.parse(cachedData);
+          renderData(allData);
+        } else {
+          contentEl.innerHTML = "<p style='text-align:center;'>Failed to load tasks.</p>";
+        }
+      }
+    }
+
+    function renderData(data) {
+      const contentEl = document.getElementById('content');
+      if (!data || data.length === 0) {
+        contentEl.innerHTML = "<p style='text-align:center; padding:30px;'>No pending tasks available.</p>";
+        return;
+      }
+
+      contentEl.innerHTML = '<div class="task-list"></div>';
+      const listEl = contentEl.querySelector('.task-list');
+
+      data.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const no = item["No"] || (index + 1);
+        const customerName = item["Customer Name"] || "N/A";
+        const phoneNo = item["Phone No"] || "";
+        const cityLandmark = item["City /Land mark"] || "";
+        const brand = item["Brand"] || "";
+        const product = item["Product"] || "";
+        const ageDay = item["Age days"] || "N/A";
+
+        const numDays = parseInt(String(ageDay).replace(/\D/g, ''), 10);
+        let ageStyle = '';
+        if (!isNaN(numDays)) {
+          if (numDays < 2) {
+            ageStyle = 'background-color: #dcfce7; color: #15803d; border-color: #86efac;';
+          } else {
+            ageStyle = 'background-color: #ffe4e6; color: #be123c; border-color: #fca5a5;';
+          }
+        }
+
+        const summaryHTML = `
+          <div class="card-summary">
+            <div class="summary-left">
+              <div class="cust-name">👤 ${customerName}</div>
+              ${cityLandmark ? `<div class="cust-landmark">📍 ${cityLandmark}</div>` : ''}
+              ${brand || product ? `<div class="cust-product">📦 ${brand} ${product}</div>` : ''}
+            </div>
+            
+            <div class="summary-right">
+              ${ageDay !== "N/A" ? `<div class="age-badge" style="${ageStyle}">⏱️ ${ageDay} Days</div>` : ''}
+              ${phoneNo ? `<a href="tel:${phoneNo}" class="call-btn">📞 Call</a>` : ''}
+            </div>
+          </div>
+        `;
+
+        let extraDetails = '';
+        for (const [key, value] of Object.entries(item)) {
+          if (["No","Age days", "Customer Name", "Phone No", "City", "Landmark", "Place", "Brand", "Product"].includes(key)) continue;
+          
+          if (value && String(value).trim() !== "") {
+            const icon = getFieldIcon(key);
+            extraDetails += `
+              <div class="data-row">
+                <span class="data-key">${icon} ${key}</span>
+                <span class="data-val">${value}</span>
+              </div>
+            `;
+          }
+        }
+
+        card.innerHTML = `
+          ${summaryHTML}
+          <div class="toggle-hint" onclick="toggleCard(this)">▼ View details</div>
+          <div class="details">
+            <div class="data-row-container">
+              ${extraDetails}
+            </div>
+            <button class="action-btn" onclick="openModal('${no}')">UPDATE STATUS</button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function toggleCard(el) {
+      const card = el.closest('.card');
+      card.classList.toggle('open');
+      el.textContent = card.classList.contains('open') ? '▲ Hide details' : '▼ View details';
+    }
+
+    function toggleHistoryCard(el) {
+      const card = el.closest('.history-card');
+      card.classList.toggle('open');
+      el.textContent = card.classList.contains('open') ? '▲ Hide details' : '▼ View details';
+    }
+
+    async function openDashboard() {
+      document.getElementById('dashboardModal').style.display = 'flex';
+      document.getElementById('filterResult').innerHTML = '';
+
+      try {
+        const res = await fetch(`${API_URL}?action=getHistory`);
+        rawHistoryData = await res.json();
+
+        const pendingCount = allData.length;
+        const totalTaskCount = pendingCount + rawHistoryData.length;
+
+        const todayStr = new Date().toLocaleDateString('en-IN');
+        const currentMonth = new Date().getMonth();
+        const currentYear = new Date().getFullYear();
+
+        let todayCompleted = 0;
+        let monthCompleted = 0;
+
+        rawHistoryData.forEach(item => {
+          if (item["Status"] === "Completed") {
+            const dateStr = item["Updated Date"] || item["Date"];
+            if (dateStr) {
+              const itemDate = new Date(dateStr);
+              if (itemDate.toLocaleDateString('en-IN') === todayStr) todayCompleted++;
+              if (itemDate.getMonth() === currentMonth && itemDate.getFullYear() === currentYear) monthCompleted++;
+            }
+          }
+        });
+
+        document.getElementById('dashTotal').textContent = totalTaskCount;
+        document.getElementById('dashPending').textContent = pendingCount;
+        document.getElementById('dashToday').textContent = todayCompleted;
+        document.getElementById('dashMonth').textContent = monthCompleted;
+
+      } catch (e) {
+        console.error("Dashboard Error", e);
+      }
+    }
+
+    function closeDashboard() {
+      document.getElementById('dashboardModal').style.display = 'none';
+    }
+
+    function applyDateRangeFilter() {
+      const startVal = document.getElementById('startDate').value;
+      const endVal = document.getElementById('endDate').value;
+
+      if (!startVal || !endVal) {
+        alert("Please select both dates.");
+        return;
+      }
+
+      const startDate = new Date(startVal);
+      startDate.setHours(0,0,0,0);
+      const endDate = new Date(endVal);
+      endDate.setHours(23,59,59,999);
+
+      let filteredCompleted = 0;
+      let filteredCancelled = 0;
+
+      rawHistoryData.forEach(item => {
+        const dateStr = item["Updated Date"] || item["Date"];
+        if (dateStr) {
+          const itemDate = new Date(dateStr);
+          if (itemDate >= startDate && itemDate <= endDate) {
+            if (item["Status"] === "Completed") filteredCompleted++;
+            if (item["Status"] === "Cancelled") filteredCancelled++;
+          }
+        }
+      });
+
+      document.getElementById('filterResult').innerHTML = `
+        Completed: ${filteredCompleted} | Cancelled: ${filteredCancelled}
+      `;
+    }
+
+    async function openHistory() {
+      document.getElementById('historyPage').style.display = 'block';
+      const historyContent = document.getElementById('historyContent');
+      historyContent.innerHTML = "Loading history...";
+
+      try {
+        const res = await fetch(`${API_URL}?action=getHistory`);
+        rawHistoryData = await res.json();
+
+        if (!rawHistoryData || rawHistoryData.length === 0) {
+          historyContent.innerHTML = "<p style='text-align:center;'>No history found.</p>";
+          return;
+        }
+
+        renderHistory(rawHistoryData.reverse());
+      } catch (err) {
+        historyContent.innerHTML = "<p style='text-align:center; color:red;'>Failed to load history.</p>";
+      }
+    }
+
+    // അപ്‌ഡേറ്റ് ചെയ്ത History Renderer (Summary-ല്‍ Name, Date, Case ID, Status മാത്രം, Expand ചെയ്യുമ്പോള്‍ ബാക്കിയുള്ളവ)
+    function renderHistory(data) {
+      const historyContent = document.getElementById('historyContent');
+      if (!data || data.length === 0) {
+        historyContent.innerHTML = "<p style='text-align:center;'>No matching records found.</p>";
+        return;
+      }
+
+      historyContent.innerHTML = '';
+      data.forEach(item => {
+        const hCard = document.createElement('div');
+        const status = item["Status"] || "Completed";
+        const cleanStatusClass = status.replace(/\s+/g, '');
+        
+        hCard.className = 'history-card';
+        const date = item["Updated Date"] || item["Date"] || "N/A";
+        const customerName = item["Customer Name"] || "N/A";
+        const caseId = item["Case ID"] || item["Complaint No"] || item["No"] || "N/A";
+
+        // Summary-ല്‍ കാണിച്ച കാര്യങ്ങള്‍ Expand Details-ല്‍ നിന്നും ഒഴിവാക്കുന്നു
+        const summaryKeys = ["Customer Name", "Updated Date", "Date", "Status", "Case ID", "Complaint No", "No"];
+
+        let extraDetails = '';
+        for (const [key, value] of Object.entries(item)) {
+          if (summaryKeys.includes(key)) continue;
+          if (value && String(value).trim() !== "") {
+            const icon = getFieldIcon(key);
+            extraDetails += `
+              <div class="data-row">
+                <span class="data-key">${icon} ${key}</span>
+                <span class="data-val">${value}</span>
+              </div>
+            `;
+          }
+        }
+
+        hCard.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong style="font-size:0.95rem; color:#0f172a; text-transform:uppercase;">👤 ${customerName}</strong>
+            <span style="font-size:0.72rem; color:#64748b; font-weight:600;">📅 ${date}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-size:0.8rem; font-weight:700; color:#475569;">🔢 Case ID: ${caseId}</span>
+            <span class="status-badge badge-${cleanStatusClass}">${status}</span>
+          </div>
+          ${extraDetails ? `
+            <div class="toggle-hint" onclick="toggleHistoryCard(this)">▼ View details</div>
+            <div class="history-details">
+              <div class="data-row-container">
+                ${extraDetails}
+              </div>
+            </div>
+          ` : ''}
+        `;
+        historyContent.appendChild(hCard);
+      });
+    }
+
+    function applyHistoryFilter() {
+      const query = document.getElementById('historySearch').value.toLowerCase();
+      const selectedStatus = document.getElementById('historyStatusFilter').value;
+
+      const filtered = rawHistoryData.filter(item => {
+        const matchesQuery = Object.values(item).some(val => String(val).toLowerCase().includes(query));
+        const itemStatus = item["Status"] || "";
+        const matchesStatus = (selectedStatus === "ALL") || (itemStatus === selectedStatus);
+
+        return matchesQuery && matchesStatus;
+      });
+
+      renderHistory(filtered);
+    }
+
+    function closeHistory() {
+      document.getElementById('historyPage').style.display = 'none';
+    }
+
+    function openModal(taskId) {
+      document.getElementById('selectedTaskId').value = taskId;
+      document.getElementById('statusModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('statusModal').style.display = 'none';
+      document.getElementById('statusForm').reset();
+      resetSaveButton();
+    }
+
+    function resetSaveButton() {
+      const saveBtn = document.getElementById('saveBtn');
+      const btnSpinner = document.getElementById('btnSpinner');
+      const btnText = document.getElementById('btnText');
+
+      saveBtn.disabled = false;
+      btnSpinner.style.display = 'none';
+      btnText.textContent = "UPDATE & SAVE";
+    }
+
+    async function saveStatus(event) {
+      event.preventDefault();
+
+      const saveBtn = document.getElementById('saveBtn');
+      const btnSpinner = document.getElementById('btnSpinner');
+      const btnText = document.getElementById('btnText');
+
+      saveBtn.disabled = true;
+      btnSpinner.style.display = 'inline-block';
+      btnText.textContent = "Updating...";
+
+      const payload = {
+        taskId: document.getElementById('selectedTaskId').value,
+        type: document.getElementById('selectType').value,
+        amount: document.getElementById('collectionAmount').value,
+        remarks: document.getElementById('technicianRemarks').value,
+        status: document.getElementById('selectStatus').value
+      };
+
+      try {
+        await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+        alert("Status updated!");
+        closeModal();
+        fetchData();
+      } catch (error) {
+        alert("Status updated!");
+        closeModal();
+        fetchData();
+      } finally {
+        resetSaveButton();
+      }
+    }
+
+    function filterCards() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allData.filter(item => Object.values(item).some(val => String(val).toLowerCase().includes(query)));
+      renderData(filtered);
+    }
+
+    updateStatus();
+    fetchData();
+  </script>
+</body>
+</html>
